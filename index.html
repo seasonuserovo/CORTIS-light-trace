@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#2f57e8" />
+    <meta
+      name="description"
+      content="LIGHT TRACE：一场写给 CORTIS、首尔与自己的追光手账。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="LIGHT TRACE · 追光手账" />
+    <meta
+      property="og:description"
+      content="一场写给 CORTIS、首尔与自己的追光手账。09—11 APR 2027 · SEOUL"
+    />
+    <meta property="og:image" content="assets/covers/cobalt.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>LIGHT TRACE · 追光手账</title>
+    <link rel="icon" href="assets/logos/mark-black.png" />
+    <link rel="apple-touch-icon" href="assets/logos/mark-black.png" />
+    <link rel="preload" as="image" href="assets/covers/cobalt.webp" />
+    <link rel="preload" as="image" href="assets/passport/passport-illustrated.webp" />
+    <link rel="preload" as="image" href="assets/logos/mark-cream.png" />
+    <!-- The display face is used by nearly every screen; start it early so the
+         first paint does not flash the fallback. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="assets/fonts/barlow-condensed-latin-900-normal.woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="journey.css" />
+    <link rel="stylesheet" href="travel.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="modal-root"></div>
+    <noscript>请启用 JavaScript 后打开这本追光手账。</noscript>
+    <!--
+      Classic scripts on purpose: ES modules are blocked by CORS when the
+      page is opened straight from the file system. Load order matters —
+      data and helpers first, then the screens, then the boot file.
+    -->
+    <script src="js/data.js" defer></script>
+    <script src="js/ui.js" defer></script>
+    <script src="js/core.js" defer></script>
+    <script src="js/screens-opening.js" defer></script>
+    <script src="js/screens-departure.js" defer></script>
+    <script src="js/screens-route.js" defer></script>
+    <script src="js/flight.js" defer></script>
+    <script src="js/tear-ticket.js" defer></script>
+    <script src="js/holo-card.js" defer></script>
+    <script src="js/screens-concert.js" defer></script>
+    <script src="js/screens-journal.js" defer></script>
+    <script src="js/main.js" defer></script>
+  </body>
+</html>
