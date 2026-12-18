@@ -1,0 +1,172 @@
+{
+  "daesung": [
+    {
+      "role": "hero",
+      "file": "assets/places/daesung/hero-1.webp",
+      "w": 1032,
+      "h": 699
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/daesung/strip-1.webp",
+      "w": 552,
+      "h": 552
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/daesung/strip-2.webp",
+      "w": 552,
+      "h": 552
+    },
+    {
+      "role": "shot",
+      "file": "assets/places/daesung/shot-1.webp",
+      "w": 452,
+      "h": 615
+    }
+  ],
+  "yukhoe": [
+    {
+      "role": "hero",
+      "file": "assets/places/yukhoe/hero-1.webp",
+      "w": 1032,
+      "h": 699
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/yukhoe/strip-1.webp",
+      "w": 552,
+      "h": 552
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/yukhoe/strip-2.webp",
+      "w": 552,
+      "h": 552
+    }
+  ],
+  "jikwha": [
+    {
+      "role": "hero",
+      "file": "assets/places/jikwha/hero-1.webp",
+      "w": 1032,
+      "h": 699
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/jikwha/strip-1.webp",
+      "w": 552,
+      "h": 552
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/jikwha/strip-2.webp",
+      "w": 552,
+      "h": 552
+    }
+  ],
+  "ichon": [
+    {
+      "role": "hero",
+      "file": "assets/places/ichon/hero-1.webp",
+      "w": 1032,
+      "h": 699
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/ichon/strip-1.webp",
+      "w": 552,
+      "h": 552
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/ichon/strip-2.webp",
+      "w": 552,
+      "h": 552
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/ichon/strip-3.webp",
+      "w": 552,
+      "h": 552
+    }
+  ],
+  "oakberry": [
+    {
+      "role": "hero",
+      "file": "assets/places/oakberry/hero-1.webp",
+      "w": 1032,
+      "h": 699
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/oakberry/strip-1.webp",
+      "w": 552,
+      "h": 552
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/oakberry/strip-2.webp",
+      "w": 552,
+      "h": 552
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/oakberry/strip-3.webp",
+      "w": 552,
+      "h": 552
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/oakberry/strip-4.webp",
+      "w": 552,
+      "h": 552
+    }
+  ],
+  "brooklyn": [
+    {
+      "role": "hero",
+      "file": "assets/places/brooklyn/hero-1.webp",
+      "w": 1032,
+      "h": 699
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/brooklyn/strip-1.webp",
+      "w": 552,
+      "h": 552
+    }
+  ],
+  "stillnice": [
+    {
+      "role": "hero",
+      "file": "assets/places/stillnice/hero-1.webp",
+      "w": 1032,
+      "h": 699
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/stillnice/strip-1.webp",
+      "w": 552,
+      "h": 552
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/stillnice/strip-2.webp",
+      "w": 552,
+      "h": 552
+    },
+    {
+      "role": "strip",
+      "file": "assets/places/stillnice/strip-3.webp",
+      "w": 552,
+      "h": 552
+    },
+    {
+      "role": "shot",
+      "file": "assets/places/stillnice/shot-1.webp",
+      "w": 452,
+      "h": 615
+    }
+  ]
+}

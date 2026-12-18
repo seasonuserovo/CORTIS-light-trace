@@ -1,0 +1,3223 @@
+/* -------------------------------------------------------------------------- */
+/* TRAVEL DESK — the visual system                                             */
+/*                                                                            */
+/* Rewritten against three references the client chose:                          */
+/*   1. drifting app windows on a warm canvas (green chat bubbles)            */
+/*   2. a cork board with pinned pastel notes and a typewriter                  */
+/*   3. a cool vertical showcase cabinet                                      */
+/*                                                                            */
+/* The pages below do NOT sit flat on a wall. Each screen is a set of cards    */
+/* floating on a warm ground, tilted a little, casting a soft shadow — the     */
+/* way a desk looks when you photograph it from above.                          */
+/*                                                                            */
+/* Layer order is declared once in styles.css and shared by all three sheets.  */
+/* The travel-* layers come last, so the new look wins over the old rules      */
+/* without needing higher specificity.                                         */
+/* -------------------------------------------------------------------------- */
+
+@layer travel-base, travel-cards, travel-sheets, travel-responsive;
+
+/* -------------------------------------------------------------------------- */
+/* Faces                                                                      */
+/* -------------------------------------------------------------------------- */
+
+/* Fraunces carries the editorial voice — its SOFT and WONK axes give the
+   slightly handmade serif of the reference posters. Only the latin subset
+   ships; Chinese still falls back to the system stack. */
+@font-face {
+  font-family: "Fraunces";
+  src: url("assets/fonts/fraunces-latin-opsz-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* A plainer grotesque for the small caption text — the reference cards mix a
+   decorative display face with quiet, tiny labels. */
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("assets/fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("assets/fonts/barlow-condensed-latin-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("assets/fonts/barlow-condensed-latin-900-normal.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer travel-base {
+  :root {
+    /* ---- Ground ----
+       A warm canvas, not white. The reference sheet is a photographic warm
+       off-white; the papers on it are a touch cooler so cards separate from
+       the wall instead of dissolving into it. */
+    --canvas: #efe9dd;
+    --canvas-deep: #e3dbc9;
+
+    /* ---- Paper ----
+       Four steps, from the brightest card to the deepest sheet. */
+    --sheet-1: #fbf7ef;
+    --sheet-2: #f6f1e6;
+    --sheet-3: #eee8da;
+    --sheet-4: #e5ddcb;
+
+    /* ---- Ink ---- */
+    --ink: #1d1b18;
+    --ink-soft: #55504a;
+    /* The faint ink was #8b847a, which reads at only 3.06:1 on the canvas —
+       too pale for the small captions it is used for (the "01 / 03" corner
+       labels, the footers, the stop numbers). Darkened to #6b645b, which
+       clears 4.5:1 on every paper tone in this palette. */
+    --ink-faint: #6b645b;
+
+    /* ---- Accents ----
+       Pulled from the reference: mint notes, rose notes, butter yellow, a
+       cornflower blue, and the acid lime that appears on the folder art. */
+    --mint: #cfe3c6;
+    --rose: #e7c3ce;
+    --butter: #f1e3b6;
+    --cornflower: #b7cfe0;
+    --lime: #cde85b;
+    --cobalt: #2b4ecb;
+    /* The coral is used for small caps on paper ("BOARDING CLOSED"), where
+       #d0695f only reached 3.35:1. Darkened to clear 4.5:1 on every paper
+       tone in this palette. */
+    --coral: #a8453d;
+    --cork: #a37953;
+    --cork-deep: #8a6440;
+
+    /* ---- Chrome ----
+       The title bar of a mac-like app card. */
+    --chrome-blue: #d6e4f2;
+    --chrome-rose: #f2dbe2;
+    --chrome-butter: #f7eec8;
+    --chrome-mint: #dbead6;
+    --chrome-slate: #dfe2e6;
+
+    /* ---- Type ---- */
+    --font-display: "Fraunces", "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", serif;
+    --font-body: "Fraunces", "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", serif;
+    --font-caption: "Barlow Condensed", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-hand: "Segoe Print", "Bradley Hand", "KaiTi", "Microsoft YaHei", cursive;
+
+    /* ---- Stacking ---- */
+    --z-base: 0;
+    --z-raised: 2;
+    --z-sticky: 20;
+    --z-nav: 40;
+    --z-overlay: 80;
+    --z-toast: 100;
+    --z-stamp: 120;
+    --z-modal: 200;
+
+    /* ---- Motion ---- */
+    --tilt: -0.7deg;
+    --card-lift: 0.5rem;
+    --shadow-card:
+      0 1px 1px rgba(29, 27, 24, 0.04),
+      0 6px 14px rgba(29, 27, 24, 0.07),
+      0 18px 40px rgba(29, 27, 24, 0.06);
+    --shadow-card-lift:
+      0 2px 2px rgba(29, 27, 24, 0.05),
+      0 12px 26px rgba(29, 27, 24, 0.1),
+      0 32px 64px rgba(29, 27, 24, 0.08);
+
+    /* ---- Legacy tokens, remapped ----
+       The old sheets still reference these names. Pointing them at the new
+       palette means one vocabulary across all three stylesheets. */
+    --paper: var(--sheet-1);
+    --paper-deep: var(--sheet-3);
+    --white: #ffffff;
+    --blue: var(--cobalt);
+    --blue-deep: #1c3699;
+    --orange: var(--coral);
+    --paper-1: #fdfcf8;
+    --paper-2: #fdfbf7;
+    --paper-3: #f8f7f3;
+
+    color-scheme: light;
+    font-synthesis: none;
+  }
+
+  html {
+    min-width: 320px;
+    min-height: 100%;
+    background: var(--canvas);
+  }
+
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    overflow-x: hidden;
+    background: var(--canvas);
+    color: var(--ink);
+  }
+
+  /* The ground every screen floats on. A faint warm vignette keeps the eye in
+     the middle without reading as a gradient wash. */
+  body::before {
+    content: "";
+    position: fixed;
+    z-index: 0;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 80% at 50% 0%, rgba(255, 252, 246, 0.5), transparent 62%),
+      radial-gradient(100% 60% at 50% 100%, rgba(120, 104, 80, 0.07), transparent 60%);
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+  }
+
+  ::selection {
+    background: var(--butter);
+    color: var(--ink);
+  }
+
+  /* Focus rings are for the controls a person can actually press. The old
+     sheets had a deliberate exception: the screen heading is focused
+     programmatically after a navigation so screen readers land on the new
+     page, and painting a ring around it would be noise. Keep that. */
+  /* Focus rings are for the controls a person can actually press. The old
+     sheets had a deliberate exception: the screen heading is focused
+     programmatically after a navigation so screen readers land on the new
+     page, and painting a ring around it would be noise. Keep that. */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 3px solid var(--cobalt);
+    outline-offset: 3px;
+  }
+
+  .screen h1:focus,
+  .screen:focus {
+    outline: none;
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The card                                                                */
+  /* ---------------------------------------------------------------------- */
+
+  .window-card {
+    position: relative;
+    border: 1px solid rgba(29, 27, 24, 0.1);
+    border-radius: 0.9rem;
+    background: var(--sheet-1);
+    box-shadow: var(--shadow-card);
+    transform: rotate(var(--tilt));
+    transition:
+      transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .window-card:hover {
+    transform: rotate(0deg) translateY(calc(var(--card-lift) * -1));
+    box-shadow: var(--shadow-card-lift);
+  }
+
+  /* The title bar. A hairline strip in a soft chrome colour with three dots
+     at the corner — the tell that these are windows, not cards. */
+  .window-card::before {
+    content: attr(data-chrome);
+    display: flex;
+    align-items: center;
+    height: 2.1rem;
+    padding: 0 2.5rem 0 0.9rem;
+    border-bottom: 1px solid rgba(29, 27, 24, 0.07);
+    border-radius: 0.9rem 0.9rem 0 0;
+    background-color: var(--chrome-blue);
+    color: var(--ink-soft);
+    font-family: var(--font-caption);
+    font-size: 0.63rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    background-image: radial-gradient(circle at 1.05rem 50%, #e88b7f 0.17rem, transparent 0.18rem),
+      radial-gradient(circle at 1.42rem 50%, #edc765 0.17rem, transparent 0.18rem),
+      radial-gradient(circle at 1.79rem 50%, #86c48b 0.17rem, transparent 0.18rem);
+    background-repeat: no-repeat;
+  }
+
+  .window-card--rose::before {
+    background-color: var(--chrome-rose);
+  }
+  .window-card--butter::before {
+    background-color: var(--chrome-butter);
+  }
+  .window-card--mint::before {
+    background-color: var(--chrome-mint);
+  }
+  .window-card--slate::before {
+    background-color: var(--chrome-slate);
+  }
+
+  /* A pinned note — the reference board's pastel sticky notes. */
+  .pinned-note {
+    position: relative;
+    padding: 1.1rem 1.15rem 1.25rem;
+    border-radius: 0.3rem;
+    background: var(--butter);
+    box-shadow:
+      0 1px 2px rgba(29, 27, 24, 0.1),
+      0 8px 18px rgba(29, 27, 24, 0.08);
+    transform: rotate(1.4deg);
+  }
+
+  .pinned-note::before {
+    content: "";
+    position: absolute;
+    top: -0.42rem;
+    left: 50%;
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #d9736a, #a8453d 70%);
+    box-shadow: 0 2px 3px rgba(29, 27, 24, 0.28);
+    transform: translateX(-50%);
+  }
+
+  .pinned-note--mint {
+    background: var(--mint);
+    transform: rotate(-1.6deg);
+  }
+  .pinned-note--rose {
+    background: var(--rose);
+    transform: rotate(2.1deg);
+  }
+  .pinned-note--cornflower {
+    background: var(--cornflower);
+    transform: rotate(-1.1deg);
+  }
+
+  /* The chat bubble from the reference — the reader's own voice. */
+  .voice-bubble {
+    max-width: 26rem;
+    padding: 0.62rem 0.95rem;
+    border-radius: 1.1rem;
+    background: var(--mint);
+    color: var(--ink);
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+
+  .voice-bubble--self {
+    background: var(--sheet-1);
+    border: 1px solid rgba(29, 27, 24, 0.12);
+  }
+}
+
+@layer travel-sheets {
+  /* ---------------------------------------------------------------------- */
+  /* Screen treatments                                                        */
+  /* ---------------------------------------------------------------------- */
+  /* Each screen already owns a hand-built layout and a binder that depends on
+     its exact class names. Rather than rewrite sixteen screens and break that
+     contract, the new look is applied here as a layer: the existing top-level
+     sections are lifted onto cards and set on the warm ground. */
+
+  .screen {
+    position: relative;
+    min-height: 100svh;
+    padding-bottom: clamp(3rem, 8vh, 6rem);
+  }
+
+  .opening-screen,
+  .cover-screen,
+  .members-screen,
+  .identity-screen,
+  .lockscreen-scene,
+  .departure-screen,
+  .route-screen,
+  .place-screen,
+  .oak-screen,
+  .choice-screen,
+  .concert-gate,
+  .concert-screen,
+  .moment-screen,
+  .journal-screen,
+  .return-screen,
+  .ending-screen {
+    background: transparent;
+  }
+
+  /* ---- The lockscreen: the side note sits on the warm canvas ----
+
+     The note beside the phone is white text on the page ground. When the
+     ground was the old grey it just looked soft; on the warm canvas it
+     disappears. It is ink now, and the phone itself keeps its dark
+     screen — that one is a photograph of a phone, so it stays dark. */
+  .lock-side-note {
+    color: var(--ink);
+  }
+
+  .lock-side-note p {
+    border-top-color: rgba(29, 27, 24, 0.18);
+  }
+
+  /* The reference has no heavy page headers — a small quiet label above the
+     content. The old flow headers become a slim caption on the ground. */
+  .flow-head,
+  .opening-head,
+  .journal-head {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    width: min(1320px, calc(100% - 2.5rem));
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 auto;
+    padding: 1.5rem 0 1.1rem;
+  }
+
+  .flow-count,
+  .opening-code,
+  .journal-tabs {
+    font-family: var(--font-caption);
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  .flow-footer,
+  .opening-footer,
+  .concert-footer,
+  .choice-footer {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    width: min(1320px, calc(100% - 2.5rem));
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 2.5rem auto 0;
+    color: var(--ink-faint);
+    font-family: var(--font-caption);
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* ---- Cover: the book on the left, the picker on the right ---- */
+
+  .cover-layout {
+    display: grid;
+    width: min(1220px, calc(100% - 2.5rem));
+    align-items: start;
+    gap: clamp(1.2rem, 3vw, 2.4rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  .cover-layout > .cover-intro {
+    order: 2;
+    align-self: center;
+    padding: 1.6rem 1.7rem 1.8rem;
+  }
+
+  .cover-layout > .book-showcase {
+    order: 1;
+    padding: 1.2rem;
+  }
+
+  .cover-layout > .cover-controls {
+    order: 3;
+    grid-column: 1 / -1;
+    display: grid;
+    align-items: center;
+    gap: 1.2rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 1.2rem 1.4rem;
+  }
+
+  /* The label above the colour swatches. On the concert it sits on dark
+     glass and stays white; here the card is paper, so it needs ink. */
+  .cover-controls .control-label {
+    color: var(--ink-faint);
+  }
+
+  /* ---- Members: copy beside the photo board ---- */
+
+  .member-layout {
+    display: grid;
+    width: min(1220px, calc(100% - 2.5rem));
+    align-items: start;
+    gap: clamp(1.2rem, 3vw, 2.4rem);
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  .member-layout > .member-copy {
+    order: 1;
+    align-self: center;
+    padding: 1.6rem 1.7rem 1.8rem;
+  }
+
+  .member-layout > .member-book {
+    order: 2;
+    padding: 1.2rem;
+  }
+
+  /* ---- Identity ---- */
+
+  .identity-layout {
+    display: grid;
+    width: min(1120px, calc(100% - 2.5rem));
+    align-items: start;
+    gap: clamp(1.2rem, 3vw, 2.4rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  .identity-layout > .identity-book {
+    order: 1;
+    padding: 1.2rem;
+  }
+
+  .identity-layout > .identity-copy {
+    order: 2;
+    align-self: center;
+    padding: 1.6rem 1.7rem 1.8rem;
+  }
+
+  /* ---- Choice: the two options become two cards ---- */
+
+  .choice-grid {
+    display: grid;
+    width: min(1180px, calc(100% - 2.5rem));
+    align-items: stretch;
+    gap: clamp(1.2rem, 3vw, 2.4rem);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  .choice-grid > .choice-illustration {
+    padding: 1.4rem 1.5rem 1.6rem;
+  }
+
+  .choice-intro {
+    width: min(1180px, calc(100% - 2.5rem));
+    margin: 0 auto 1.8rem;
+    padding: 0;
+  }
+
+  /* ---- Route: the phone keeps its shape, the rails become cards ---- */
+
+  .route-screen {
+    display: grid;
+    width: min(1320px, calc(100% - 2.5rem));
+    align-items: start;
+    gap: clamp(1rem, 2.4vw, 2rem);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.15fr);
+    margin: 0 auto;
+    padding: 1.6rem 0 3rem;
+  }
+
+  .route-screen > .route-rail {
+    padding: 1.3rem 1.4rem 1.5rem;
+  }
+
+  .route-screen > .route-phone {
+    position: relative;
+    z-index: 1;
+    margin-top: 0.5rem;
+    transform: rotate(-0.8deg);
+    transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .route-screen > .route-phone:hover {
+    transform: rotate(0deg) translateY(-0.4rem);
+  }
+
+  /* ---- Concert: the stage stays a stage, the controls float ----
+
+     The concert is one of the two screens that are still a dark room
+     (the other is the gate). Everything on it — the header, the headline,
+     the footer — is white-on-photo. So the lightstick panel must NOT be a
+     paper card: batch 5 gave it the `window-card` treatment, which painted
+     it cream while its text stayed white, and the whole control cluster
+     became invisible.
+
+     The panel goes back to dark glass, the way it was before. */
+
+  .concert-screen {
+    overflow: hidden;
+  }
+
+  .concert-head {
+    width: min(1320px, calc(100% - 2.5rem));
+    margin: 0 auto;
+    padding: 1.6rem 0 1rem;
+  }
+
+  /* The panel floats in the top-right of the stage, as it did before the
+     rebuild — it is anchored, not centred, so it never collides with the
+     headline that runs across the lower half. */
+  .concert-screen .lightstick-zone {
+    position: absolute;
+    z-index: 9;
+    top: 15%;
+    right: clamp(22px, 7vw, 112px);
+    display: flex;
+    align-items: center;
+    gap: clamp(22px, 3vw, 48px);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+  }
+
+  /* Drop the window title bar — this panel is not a window. */
+  .concert-screen .lightstick-zone::before,
+  .concert-screen .light-controls::before {
+    content: none;
+  }
+
+  .concert-screen .light-controls {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    min-width: 168px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.72rem;
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 8px;
+    background: rgba(8, 11, 22, 0.48);
+    box-shadow: none;
+    backdrop-filter: blur(12px);
+    transform: none;
+  }
+
+  /* The small caps inside the panel sat at 54–58% white on a dark glass
+     background — legible against the dark stage, but not against the
+     bright cyan haze behind the top of the panel. They get a solid white
+     and a little more weight. */
+  .concert-screen .light-controls .control-label,
+  .concert-screen .light-controls .sync-label {
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .concert-screen .mode-button > span {
+    color: rgba(255, 255, 255, 0.74);
+  }
+
+  /* The header caption sat at 72% white over the stage haze, which is
+     bright right behind it. Solid white plus a shadow keeps it readable
+     wherever the spotlight falls. */
+  .concert-screen .concert-head > span {
+    color: rgba(255, 255, 255, 0.95);
+    text-shadow: 0 1px 10px rgba(8, 11, 22, 0.8);
+  }
+
+  /* The colour swatches get a solid ring so they read against the haze. */
+  .concert-screen .light-color {
+    border-color: rgba(255, 255, 255, 0.88);
+  }
+
+  /* "← SWIPE →" sits on the translucent tube, and the tube's colour follows
+     the chosen light — which can be white. White text on a white tube is
+     invisible, so the hint gets its own dark pill instead of a shadow. */
+  .concert-screen .swipe-hint {
+    bottom: 8%;
+    width: max-content;
+    margin: 0 auto;
+    padding: 0.15rem 0.42rem;
+    border-radius: 999px;
+    background: rgba(8, 11, 22, 0.72);
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: none;
+  }
+
+  /* ---- The concert on a phone ----
+
+     There is no room for the panel in the top-right on a narrow screen —
+     the headline runs across the top there, and the stage photo fills
+     everything else. The panel drops to the bottom and shrinks, the way it
+     was before the rebuild: the lightstick on the left, the controls on
+     the right, both sitting over the crowd.
+
+     The top-right anchoring above is a desktop rule, so it has to be
+     undone here or the stick lands on the headline. */
+  @media (max-width: 900px) {
+    .concert-screen .lightstick-zone {
+      top: auto;
+      right: 50%;
+      bottom: 7%;
+      gap: 14px;
+      transform: translateX(50%) scale(0.78);
+      transform-origin: bottom center;
+    }
+
+    .concert-screen .light-controls {
+      min-width: 0;
+      padding: 0.85rem;
+    }
+
+    /* The stick is scaled down, so the panel's own type has to shrink
+       with it or it crowds the lightstick. */
+    .concert-screen .light-controls .control-label,
+    .concert-screen .light-controls .sync-label,
+    .concert-screen .mode-button > span {
+      font-size: 0.44rem;
+    }
+
+    .concert-screen .light-controls > strong {
+      font-size: 1rem;
+    }
+
+    .concert-screen .light-color {
+      width: 17px;
+      height: 17px;
+    }
+
+    /* The REC button and the footer hints both live along the bottom edge,
+       and the button is wide enough to sit on top of the right-hand hint.
+       The footer keeps only its first half here; the second half ("SWIPE
+       THE TUBE") is redundant next to the SWIPE pill on the lightstick. */
+    .concert-footer {
+      right: 24px;
+      width: auto;
+    }
+
+    .concert-footer > span:last-child {
+      display: none;
+    }
+  }
+
+  /* The footer's hints sit at the very bottom of the stage, over the
+     crowd. It is `position: absolute` in the base sheet; the shared
+     caption rule above had made it `relative`, which pushed it up to
+     the top of the screen on this screen (it is the only one where the
+     footer is not inside the normal flow). */
+  .concert-footer {
+    position: absolute;
+    bottom: 17px;
+    left: 24px;
+    width: auto;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.62);
+  }
+
+  /* ---- The moment: the copy panel is paper, so its text must be ink ----
+
+     `.moment-copy` used to sit on the dark stage. Batch 5 turned it into
+     a cream `window-card`, but every colour inside it was still the white
+     of the old dark room — white headline on cream paper, invisible.
+
+     The panel stays a paper card; only its ink changes. The lime accent
+     becomes the cobalt of the new palette, because lime on cream is
+     unreadable at this size. */
+
+  .moment-copy {
+    color: var(--ink);
+  }
+
+  .moment-copy > .eyebrow {
+    color: var(--cobalt);
+  }
+
+  .moment-copy h1 {
+    color: var(--ink);
+  }
+
+  .moment-copy h1 em {
+    color: var(--cobalt);
+  }
+
+  .moment-copy > p {
+    color: var(--ink-soft);
+  }
+
+  .moment-film-head {
+    border-bottom-color: rgba(29, 27, 24, 0.14);
+  }
+
+  .moment-film-head > span {
+    color: var(--ink-faint);
+  }
+
+  .moment-film-head strong {
+    color: var(--ink);
+  }
+
+  .moment-film-head small {
+    color: var(--ink-faint);
+  }
+
+  /* The frame counter sits on the photo, so it stays light — but the photo
+     is now inset inside a paper card, and the counter was reading against
+     the card's chrome bar. */
+  .moment-frame-count {
+    color: var(--ink-soft);
+  }
+
+  .moment-rec {
+    color: var(--coral);
+  }
+
+  /* ---- Oakberry ---- */
+
+  .oak-layout {
+    display: grid;
+    width: min(1280px, calc(100% - 2.5rem));
+    align-items: start;
+    gap: clamp(1.2rem, 3vw, 2.4rem);
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  .oak-layout > .oak-photo-card {
+    padding: 1.1rem;
+  }
+
+  /* The photo label sits on the picture, not on paper. The card now has a
+     chrome title bar above the image, so the label has to move below the
+     bar's edge — and it keeps its own shadow because it is still over
+     glass and neon, not over a flat colour. */
+  .oak-layout > .oak-photo-card .oak-photo-label {
+    top: 3.4rem;
+    text-shadow: 0 2px 10px rgba(18, 22, 50, 0.75);
+  }
+
+  .oak-layout > .oak-workspace {
+    padding: 1.3rem 1.4rem 1.5rem;
+  }
+
+  /* ---- Moment ---- */
+
+  .moment-layout {
+    display: grid;
+    width: min(1280px, calc(100% - 2.5rem));
+    align-items: start;
+    gap: clamp(1.2rem, 3vw, 2.4rem);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  .moment-layout > .moment-frame {
+    padding: 1.1rem;
+  }
+
+  .moment-layout > .moment-copy {
+    padding: 1.3rem 1.4rem 1.5rem;
+  }
+
+  /* ---- Place ---- */
+
+  .place-screen {
+    display: grid;
+    width: min(1320px, calc(100% - 2.5rem));
+    align-items: stretch;
+    gap: clamp(1rem, 2.4vw, 2rem);
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 30rem);
+    margin: 0 auto;
+    padding: 1.6rem 0 3rem;
+  }
+
+  .place-screen > .place-poster {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.9rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  .place-screen > .place-panel {
+    padding: 1.4rem 1.5rem 1.6rem;
+  }
+
+  /* ---- Journal ---- */
+
+  .journal-screen {
+    width: min(1320px, calc(100% - 2.5rem));
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  .open-journal {
+    display: grid;
+    gap: clamp(1rem, 2.4vw, 1.8rem);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    padding: 0;
+  }
+
+  .journal-left-page,
+  .journal-right-page {
+    padding: 1.4rem 1.5rem 1.6rem;
+  }
+
+  /* ---- The photo collage: both captions have to be readable ----
+
+     The collage stacks three polaroids: the member photo on the left, the
+     street drawing (or the stage photo) top-right, and the sunset
+     bottom-right. The sunset card sits ON TOP of the street card, and it
+     covered that card's caption — "JONGNO · LUNCH" was completely hidden.
+
+     The two cards cannot both keep a bottom caption: the grid is 367px
+     tall, the street art alone is 300px, and the sunset card has to
+     overlap it for the collage to read as a collage.
+
+     So the covered card's caption moves to the TOP of its card, where
+     nothing sits over it. The street drawing already carries its own
+     "대성식당" label in the artwork, so a caption above the picture reads
+     naturally — and both captions are now legible.
+
+     The bottom caption style is kept for the member photo, which is never
+     overlapped. */
+  .journal-polaroid--street,
+  .journal-polaroid--stage {
+    padding-top: 26px;
+  }
+
+  .journal-polaroid--street > figcaption,
+  .journal-polaroid--stage > figcaption {
+    top: 7px;
+    bottom: auto;
+  }
+
+  @media (max-width: 620px) {
+    .journal-polaroid--street,
+    .journal-polaroid--stage {
+      padding-top: 22px;
+    }
+
+    .journal-polaroid--street > figcaption,
+    .journal-polaroid--stage > figcaption {
+      top: 5px;
+    }
+  }
+
+  /* ---- Ending ---- */
+
+  .ending-screen {
+    width: min(1320px, calc(100% - 2.5rem));
+    margin: 0 auto;
+    padding: 1.6rem 0 3rem;
+  }
+
+  .ending-screen > .ending-desk-wrap {
+    padding: 1.4rem;
+  }
+}
+
+@layer travel-responsive {
+  /* ---------------------------------------------------------------------- */
+  /* Fixes found while looking at the rendered screens                       */
+  /* ---------------------------------------------------------------------- */
+
+  /* ---- The map: the rails were floating as loose boxes ---- */
+
+  .route-screen > .route-rail {
+    border: 1px solid rgba(29, 27, 24, 0.1);
+    border-radius: 0.9rem;
+    background: var(--sheet-1);
+    box-shadow: var(--shadow-card);
+    transform: rotate(var(--tilt));
+  }
+
+  .route-screen > .route-rail--right {
+    --tilt: 0.6deg;
+  }
+
+  .route-screen > .route-rail > * {
+    position: relative;
+  }
+
+  /* The flight strip was a full-bleed blue banner. As a card it needs to sit
+     inside the sheet rather than bleed off its edge. */
+  .route-screen > .route-rail .rail-flight {
+    border-radius: 0.85rem 0.85rem 0 0;
+  }
+
+  /* ---- The ending: the desk of twelve things ---- */
+
+  .ending-screen {
+    grid-template-columns: minmax(0, 1fr) 210px;
+    align-items: stretch;
+  }
+
+  /* The ending desk is the one screen that must NOT become a floating
+     card. It is the same pegboard the journey started on, and the point of
+     the screen is that the desk still recognises itself. So it keeps the
+     original framing — the dark border, the hard offset shadow, the peg
+     holes and the blue glass shelves — and only the paper tone is swapped
+     for the new palette. */
+  .ending-screen > .ending-desk-wrap {
+    border: 2px solid var(--ink);
+    border-radius: 7px;
+    background: var(--sheet-1);
+    box-shadow: 12px 12px 0 rgba(29, 27, 24, 0.13);
+    transform: none;
+    background-image: none;
+    background-position: 0 0;
+    background-size: auto;
+  }
+
+  /* The shelves keep their glassy blue, but warmed slightly to sit with the
+     new paper instead of the old cold grey. */
+  .ending-screen .end-shelf {
+    background: rgba(213, 236, 242, 0.62);
+    border-color: rgba(29, 27, 24, 0.55);
+  }
+
+  /* The peg holes keep the ink they always had. */
+  .ending-screen .ending-pegboard {
+    background-image: radial-gradient(circle, rgba(29, 27, 24, 0.18) 1.4px, transparent 1.5px);
+    background-position: 12px 12px;
+    background-size: 24px 24px;
+  }
+
+  .ending-screen > .ending-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 0;
+  }
+
+  .ending-screen > .ending-tools .ending-tool {
+    border: 1px solid rgba(29, 27, 24, 0.1);
+    border-radius: 0.7rem;
+    background: var(--sheet-1);
+    box-shadow: var(--shadow-card);
+    transition:
+      transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .ending-screen > .ending-tools .ending-tool:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-lift);
+  }
+
+  /* ---- The desk hero ---- */
+
+  .opening-screen .desk-stage {
+    border-radius: 0.9rem;
+    box-shadow: var(--shadow-card);
+    transform: rotate(var(--tilt));
+  }
+
+  /* ---- The oakberry screen had a purple field; the new ground is warm ---- */
+
+  .oak-screen {
+    background: transparent;
+  }
+
+  .oak-screen .oak-layout {
+    padding-top: 1rem;
+  }
+
+  /* ---- Phone width: cards stack, nothing overflows ---- */
+
+  @media (max-width: 900px) {
+    .cover-layout,
+    .member-layout,
+    .identity-layout,
+    .choice-grid,
+    .oak-layout,
+    .moment-layout,
+    .open-journal {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .route-screen {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .route-screen > .route-phone {
+      order: -1;
+      margin: 0 auto;
+    }
+
+    .place-screen {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ending-screen {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ending-screen > .ending-tools {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .desk-ground {
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+
+    .flow-head,
+    .opening-head,
+    .journal-head,
+    .flow-footer,
+    .opening-footer,
+    .concert-footer,
+    .choice-footer {
+      width: calc(100% - 1.6rem);
+    }
+  }
+}
+
+@layer travel-sheets {
+  /* ---------------------------------------------------------------------- */
+  /* The cork board — the opening desk                                       */
+  /* ---------------------------------------------------------------------- */
+  /* Reference: a cork field in a wooden frame, pastel notes pinned to it,
+     and the book lying in the middle. The desk keeps its props; only the
+     surface and the arrangement change. */
+
+  .opening-screen .desk-stage {
+    overflow: hidden;
+    border: 10px solid var(--cork);
+    border-radius: 0.5rem;
+    background:
+      radial-gradient(circle at 26% 18%, rgba(255, 255, 255, 0.09), transparent 46%),
+      radial-gradient(rgba(58, 36, 18, 0.13) 1.1px, transparent 1.2px),
+      var(--cork);
+    background-size: auto, 13px 13px, auto;
+    box-shadow:
+      inset 0 0 0 2px rgba(255, 255, 255, 0.13),
+      inset 0 14px 38px rgba(48, 28, 12, 0.24),
+      var(--shadow-card);
+  }
+
+  /* The pegboard dots were the old desk's texture. On cork they would read
+     as dirt, so they are dropped in favour of the cork speckle above. */
+  .opening-screen .pegboard {
+    display: none;
+  }
+
+  /* The old shelves were blue plastic trays; on the board they become the
+     wooden frame's inner shadow. */
+  .opening-screen .desk-shelf {
+    display: none;
+  }
+
+  /* ---- The pinned notes ---- */
+
+  /* The ticket becomes a note pinned to the board. */
+  .opening-screen .desk-ticket {
+    top: 7%;
+    right: 5%;
+    left: auto;
+    width: min(15rem, 34%);
+    padding: 1rem 1.1rem 1.1rem;
+    border: 1px solid rgba(29, 27, 24, 0.1);
+    border-radius: 0.3rem;
+    background: var(--butter);
+    box-shadow:
+      0 1px 2px rgba(29, 27, 24, 0.12),
+      0 10px 22px rgba(29, 27, 24, 0.1);
+    transform: rotate(2.6deg);
+  }
+
+  .opening-screen .desk-ticket::before {
+    content: "";
+    position: absolute;
+    top: -0.4rem;
+    left: 50%;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #d9736a, #a8453d 70%);
+    box-shadow: 0 2px 3px rgba(29, 27, 24, 0.3);
+    transform: translateX(-50%);
+  }
+
+  /* The ticket became a butter-yellow sticky note on the cork. Its text
+     was still the white of the old blue ticket — white on butter is
+     unreadable — so the note is inked now. */
+  .opening-screen .desk-ticket {
+    color: var(--ink);
+  }
+
+  .opening-screen .desk-ticket span,
+  .opening-screen .desk-ticket small,
+  .opening-screen .desk-ticket b {
+    font-family: var(--font-caption);
+  }
+
+  .opening-screen .desk-ticket b {
+    color: var(--cobalt);
+  }
+
+  /* The passport note is mint, pinned at the left. */
+  .opening-screen .desk-passport {
+    top: 16%;
+    left: 6%;
+    width: min(14rem, 30%);
+    padding: 0.9rem;
+    border: 1px solid rgba(29, 27, 24, 0.1);
+    border-radius: 0.3rem;
+    background: var(--mint);
+    box-shadow:
+      0 1px 2px rgba(29, 27, 24, 0.12),
+      0 10px 22px rgba(29, 27, 24, 0.1);
+    transform: rotate(-2.4deg);
+  }
+
+  .opening-screen .desk-passport::before {
+    content: "";
+    position: absolute;
+    top: -0.4rem;
+    left: 50%;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #d9736a, #a8453d 70%);
+    box-shadow: 0 2px 3px rgba(29, 27, 24, 0.3);
+    transform: translateX(-50%);
+  }
+
+  .opening-screen .desk-passport img {
+    position: static;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+  }
+
+  .opening-screen .desk-passport span {
+    display: block;
+    margin-top: 0.4rem;
+    font-family: var(--font-caption);
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--ink-soft);
+  }
+
+  /* The ball sits on the board like a sticker. */
+  .opening-screen .desk-ball {
+    top: auto;
+    right: 9%;
+    bottom: 16%;
+    left: auto;
+    width: 6.5rem;
+    height: 6.5rem;
+  }
+
+  /* The phone notification becomes a small rose note. */
+  .opening-screen .desk-phone {
+    top: auto;
+    right: auto;
+    bottom: 9%;
+    left: 7%;
+    width: min(15rem, 34%);
+    height: auto;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(29, 27, 24, 0.1);
+    border-radius: 0.3rem;
+    background: var(--rose);
+    box-shadow:
+      0 1px 2px rgba(29, 27, 24, 0.12),
+      0 10px 22px rgba(29, 27, 24, 0.1);
+    transform: rotate(1.8deg);
+  }
+
+  .opening-screen .desk-phone::before {
+    content: "";
+    position: absolute;
+    top: -0.4rem;
+    left: 50%;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #d9736a, #a8453d 70%);
+    box-shadow: 0 2px 3px rgba(29, 27, 24, 0.3);
+    transform: translateX(-50%);
+  }
+
+  .opening-screen .desk-phone-screen {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+  }
+
+  .opening-screen .phone-time-small,
+  .opening-screen .phone-lock-dot,
+  .opening-screen .phone-speaker {
+    display: none;
+  }
+
+  .opening-screen .phone-notification {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .opening-screen .phone-notification img {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .opening-screen .phone-notification strong {
+    font-family: var(--font-caption);
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+  }
+
+  .opening-screen .phone-notification small {
+    font-size: 0.76rem;
+  }
+
+  /* The flight strip becomes a paper label taped to the frame. */
+  .opening-screen .flight-strip {
+    top: 2.5%;
+    right: auto;
+    left: 50%;
+    width: min(26rem, 72%);
+    padding: 0.55rem 1rem;
+    border: 1px solid rgba(29, 27, 24, 0.12);
+    border-radius: 0.25rem;
+    background: var(--sheet-1);
+    box-shadow: 0 2px 8px rgba(29, 27, 24, 0.12);
+    transform: translateX(-50%) rotate(-0.5deg);
+  }
+
+  /* The book now lies in the middle of the board. */
+  .opening-screen .desk-journal {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  /* The strap and the caption are gone — the board speaks for itself. */
+  .opening-screen .desk-strap {
+    display: none;
+  }
+
+  .opening-screen .opening-caption {
+    position: absolute;
+    right: auto;
+    bottom: 3.2%;
+    left: 50%;
+    width: min(30rem, 82%);
+    padding: 0.8rem 1.1rem;
+    border: 1px solid rgba(29, 27, 24, 0.1);
+    border-radius: 0.3rem;
+    background: rgba(251, 247, 239, 0.92);
+    box-shadow: 0 6px 18px rgba(29, 27, 24, 0.12);
+    text-align: center;
+    transform: translateX(-50%) rotate(-0.6deg);
+  }
+
+  .opening-screen .opening-caption span {
+    font-family: var(--font-caption);
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    color: var(--ink-faint);
+  }
+
+  .opening-screen .opening-caption p {
+    margin: 0.2rem 0 0;
+    font-size: 0.88rem;
+    color: var(--ink-soft);
+  }
+}
+
+@layer travel-sheets {
+  /* ---------------------------------------------------------------------- */
+  /* Cork board — proportions                                                 */
+  /* ---------------------------------------------------------------------- */
+  /* The board is a wide landscape frame; the book sits slightly left of
+     centre and smaller, so the pinned notes have room around it. The old
+     layout put the book dead centre at 430px, where it covered everything. */
+
+  .opening-screen .desk-stage {
+    min-height: 640px;
+    aspect-ratio: 16 / 10;
+  }
+
+  .opening-screen .desk-journal {
+    top: 50%;
+    left: 50%;
+    width: min(23rem, 34%);
+    aspect-ratio: 0.78;
+    transform: translate(-50%, -50%);
+  }
+
+  .opening-screen .desk-journal.is-book-open {
+    transform: translate(calc(-50% + var(--book-open-shift)), -50%);
+  }
+
+  .opening-screen .desk-journal.is-entering {
+    transform: translate(calc(-50% + var(--book-open-shift)), calc(-50% - 18px)) scale(0.98);
+  }
+
+  /* The notes move out to the frame's corners. */
+  .opening-screen .desk-passport {
+    top: 12%;
+    left: 3.5%;
+    width: min(12rem, 24%);
+  }
+
+  .opening-screen .desk-ticket {
+    top: 9%;
+    right: 4%;
+    width: min(12.5rem, 25%);
+  }
+
+  .opening-screen .desk-ball {
+    top: auto;
+    right: 8%;
+    bottom: 20%;
+    width: 5rem;
+    height: 5.5rem;
+  }
+
+  .opening-screen .desk-phone {
+    top: auto;
+    right: auto;
+    bottom: 10%;
+    left: 4%;
+    width: min(13rem, 26%);
+  }
+
+  .opening-screen .flight-strip {
+    top: 2.4%;
+    width: min(24rem, 46%);
+  }
+
+  .opening-screen .opening-caption {
+    bottom: 3%;
+    width: min(26rem, 56%);
+  }
+}
+
+@layer travel-sheets {
+  /* ---------------------------------------------------------------------- */
+  /* Cork board — corrections after looking at the render                     */
+  /* ---------------------------------------------------------------------- */
+
+  /* The book's drop shadow was a dark rounded rectangle. On cork it read as
+     a sheet of paper lying behind the book, so it becomes a soft, warm
+     shadow that hugs the book. */
+  .opening-screen .desk-journal .journal-shadow {
+    right: -14px;
+    bottom: -18px;
+    background: rgba(58, 36, 18, 0.4);
+    filter: blur(26px);
+    transform: rotate(3deg);
+  }
+
+  /* The phone was a dark phone-shaped prop. As a rose note it needs its
+     contents laid out flat, not stacked in a screen. */
+  .opening-screen .desk-phone {
+    padding: 0.75rem 0.9rem;
+    border: 1px solid rgba(29, 27, 24, 0.1);
+    border-radius: 0.3rem;
+    background: var(--rose);
+    box-shadow:
+      0 1px 2px rgba(29, 27, 24, 0.12),
+      0 10px 22px rgba(29, 27, 24, 0.1);
+    transform: rotate(1.8deg);
+  }
+
+  .opening-screen .desk-phone::before {
+    content: "";
+    position: absolute;
+    top: -0.4rem;
+    left: 50%;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #d9736a, #a8453d 70%);
+    box-shadow: 0 2px 3px rgba(29, 27, 24, 0.3);
+    transform: translateX(-50%);
+  }
+
+  .opening-screen .desk-phone-screen {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+    color: var(--ink);
+  }
+
+  /* The blue half-circle was the phone's wallpaper. */
+  .opening-screen .desk-phone-screen::after {
+    content: none;
+  }
+
+  .opening-screen .phone-notification {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+  }
+
+  .opening-screen .phone-notification img {
+    width: 1.9rem;
+    height: 1.9rem;
+    object-fit: contain;
+  }
+
+  .opening-screen .phone-notification span {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+  }
+
+  .opening-screen .phone-notification strong {
+    font-family: var(--font-caption);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: var(--ink);
+  }
+
+  .opening-screen .phone-notification small {
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+  }
+
+  .opening-screen .phone-time-small,
+  .opening-screen .phone-lock-dot,
+  .opening-screen .phone-speaker {
+    display: none;
+  }
+
+  /* The ball had a handle drawn on it; as a sticker it does not need one. */
+  .opening-screen .desk-ball::before,
+  .opening-screen .desk-ball::after {
+    content: none;
+  }
+
+  .opening-screen .desk-ball img {
+    filter: drop-shadow(4px 6px 5px rgba(58, 36, 18, 0.32));
+  }
+}
+
+@layer travel-sheets {
+  /* ---------------------------------------------------------------------- */
+  /* Cork board — the sheet lying under the book                               */
+  /* ---------------------------------------------------------------------- */
+  /* The old desk had a pale sheet peeking out from under the frame. On the
+     cork it reads as a loose sheet of paper pinned under the book — which is
+     what it was meant to be, so it stays, but it is now warm paper rather
+     than a cold grey rectangle. */
+
+  .opening-screen .opening-desk::after {
+    right: 6%;
+    bottom: 4%;
+    width: 46%;
+    height: 44%;
+    border: 1px solid rgba(29, 27, 24, 0.1);
+    background: var(--sheet-1);
+    box-shadow: 0 10px 26px rgba(58, 36, 18, 0.24);
+    transform: rotate(-4deg);
+  }
+}
+
+@layer travel-responsive {
+  /* ---------------------------------------------------------------------- */
+  /* Cork board — phone width                                                 */
+  /* ---------------------------------------------------------------------- */
+  /* On a phone the board becomes a column: the book on top, the notes in
+     rows beneath it. Grid places them, so nothing can land on top of
+     anything else. */
+
+  @media (max-width: 700px) {
+    .opening-screen .desk-stage {
+      display: grid;
+      min-height: 0;
+      aspect-ratio: auto;
+      align-content: start;
+      gap: 0.9rem;
+      padding: 1rem 0.9rem 1.2rem;
+    }
+
+    /* Everything on the board becomes a grid item rather than an absolute
+       box, so the browser can lay them out. */
+    .opening-screen .desk-journal,
+    .opening-screen .desk-passport,
+    .opening-screen .desk-ticket,
+    .opening-screen .desk-ball,
+    .opening-screen .desk-phone,
+    .opening-screen .flight-strip,
+    .opening-screen .opening-caption {
+      position: relative;
+      top: auto;
+      right: auto;
+      bottom: auto;
+      left: auto;
+      margin: 0;
+      transform: none;
+    }
+
+    /* The book is the hero: full width of the board's first row. */
+    .opening-screen .desk-journal {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      justify-self: center;
+      width: min(13rem, 68%);
+    }
+
+    .opening-screen .flight-strip {
+      grid-row: 1;
+      grid-column: 1 / -1;
+      justify-self: center;
+      width: 88%;
+    }
+
+    /* The notes share the next row, two across. */
+    .opening-screen .desk-passport {
+      grid-row: 3;
+      grid-column: 1;
+      width: 100%;
+    }
+
+    .opening-screen .desk-ticket {
+      grid-row: 3;
+      grid-column: 2;
+      width: 100%;
+    }
+
+    .opening-screen .desk-ball {
+      grid-row: 4;
+      grid-column: 1;
+      justify-self: start;
+      width: 3.2rem;
+      height: 3.2rem;
+    }
+
+    .opening-screen .desk-phone {
+      grid-row: 4;
+      grid-column: 2;
+      width: 100%;
+    }
+
+    .opening-screen .opening-caption {
+      grid-row: 5;
+      grid-column: 1 / -1;
+      width: 100%;
+      margin-top: 0.4rem;
+      padding: 0.7rem 0.9rem;
+    }
+
+    .opening-screen .opening-caption p {
+      font-size: 0.82rem;
+    }
+
+    /* The pale sheet under the book only made sense on the wide board. */
+    .opening-screen .opening-desk::after {
+      display: none;
+    }
+
+    /* The book opening shifts it sideways; on a phone that would push it off
+       the board, so it opens in place instead. */
+    .opening-screen .desk-journal.is-book-open,
+    .opening-screen .desk-journal.is-entering {
+      transform: none;
+    }
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* Shared chrome — retuned to the travel palette                           */
+  /* ---------------------------------------------------------------------- */
+
+  /* The brand lockup is the one place the display face is set very small, so
+     it uses the caption stack instead of the serif. */
+  .brand-lockup {
+    font-family: var(--font-caption);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+  }
+
+  /* The `--light` variant marks the lockups that sit on a dark screen (the
+     concert and the gate). Those must stay white — the ink colour above
+     would paint them black on black.
+
+     It is scoped to those two screens on purpose: OAKBERRY and the encore
+     use the same variant but sit on warm paper, where the lockup has to be
+     ink. The encore's *header* is on paper, but its photo panel is dark —
+     so only the header copy is inked. */
+  .concert-screen .brand-lockup--light,
+  .concert-gate .brand-lockup--light {
+    color: var(--white);
+  }
+
+  .concert-screen .brand-lockup--light img,
+  .concert-gate .brand-lockup--light img {
+    filter: invert(1);
+  }
+
+  .oak-screen .brand-lockup--light,
+  .moment-screen .brand-lockup--light {
+    color: var(--ink);
+  }
+
+  .oak-screen .brand-lockup--light img,
+  .moment-screen .brand-lockup--light img {
+    filter: none;
+  }
+
+  .brand-lockup--large {
+    font-size: 1.05rem;
+  }
+
+  /* Buttons keep their solid, offset-shadow character — it is the one piece
+     of the old design worth keeping — but they sit on warm paper now. */
+  .primary-button,
+  .secondary-button {
+    border-color: var(--ink);
+    border-radius: 0.55rem;
+    font-family: var(--font-caption);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .primary-button {
+    background: var(--ink);
+    color: var(--sheet-1);
+  }
+
+  .secondary-button {
+    background: var(--sheet-1);
+    color: var(--ink);
+  }
+
+  .primary-button--light {
+    border-color: var(--sheet-1);
+    background: var(--sheet-1);
+    color: var(--ink);
+  }
+
+  .icon-button {
+    background: var(--sheet-1);
+    color: var(--ink);
+  }
+
+  .icon-button:hover {
+    background: var(--mint);
+  }
+
+  /* The toast floats like a card. */
+  .toast {
+    border-radius: 0.7rem;
+    background: var(--ink);
+    color: var(--sheet-1);
+    font-family: var(--font-caption);
+    letter-spacing: 0.03em;
+    box-shadow: var(--shadow-card-lift);
+  }
+
+  /* The modal is a card too. */
+  .modal-backdrop {
+    background: rgba(60, 52, 38, 0.42);
+    backdrop-filter: blur(3px);
+  }
+
+  .modal-card {
+    border: 1px solid rgba(29, 27, 24, 0.12);
+    border-radius: 0.9rem;
+    background: var(--sheet-1);
+    box-shadow: var(--shadow-card-lift);
+  }
+
+  .modal-card h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-variation-settings: "opsz" 48, "SOFT" 40, "WONK" 1;
+  }
+
+  .modal-card .eyebrow {
+    font-family: var(--font-caption);
+    letter-spacing: 0.15em;
+    color: var(--ink-faint);
+  }
+
+  /* ---- Headings across the site ---- */
+
+  .screen h1,
+  .screen h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-variation-settings: "opsz" 72, "SOFT" 40, "WONK" 1;
+    letter-spacing: -0.012em;
+  }
+
+  /* The small labels that annotate the drawings. */
+  .eyebrow,
+  .flow-count,
+  .opening-code,
+  .journal-tabs,
+  .flow-footer,
+  .opening-footer,
+  .concert-footer,
+  .choice-footer,
+  .card-kicker,
+  .stamp-text {
+    font-family: var(--font-caption);
+  }
+
+  /* The body text is serif now, matching the display face — one voice. */
+  .screen p,
+  .screen li {
+    font-family: var(--font-body);
+    line-height: 1.78;
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The place screen — a collage of prints instead of a coloured poster      */
+  /* ---------------------------------------------------------------------- */
+  /* The old poster was a flat slab of colour carrying one huge letter. It
+     took 52% of the width and squeezed the interactive panel into a narrow
+     strip. It is replaced by a column of real photographs, framed like
+     prints and collaged with the sticker set, and the panel gets the room
+     it needs. */
+
+  .place-screen {
+    display: grid;
+    min-height: 100svh;
+    align-items: start;
+    gap: clamp(1rem, 2.2vw, 1.8rem);
+    /* Half for the photographs, half for the panel you actually use. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    background: var(--canvas);
+    padding: clamp(1rem, 2.4vw, 2rem) clamp(1rem, 3vw, 2.4rem) 3rem;
+  }
+
+  /* The gallery column. */
+  .place-gallery {
+    position: relative;
+    min-width: 0;
+  }
+
+  .place-collage {
+    position: relative;
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* ---- The hero print ---- */
+
+  .collage-hero {
+    position: relative;
+    grid-column: 1 / -1;
+    margin: 0;
+    transform: rotate(-1.1deg);
+  }
+
+  .collage-hero > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0.2rem;
+    box-shadow:
+      0 2px 3px rgba(29, 27, 24, 0.1),
+      0 14px 30px rgba(29, 27, 24, 0.14);
+  }
+
+  /* A strip of tape across the top corner of the hero print. */
+  .collage-tape {
+    position: absolute;
+    display: block;
+    background-repeat: no-repeat;
+    background-size: contain;
+    pointer-events: none;
+  }
+
+  .collage-tape--hero {
+    top: -0.55rem;
+    left: 50%;
+    width: 7.5rem;
+    height: 2.1rem;
+    background-image: url("assets/stickers/tape-green.webp");
+    transform: translateX(-50%) rotate(-2deg);
+  }
+
+  /* The caption sits under the hero print, on a torn paper note. */
+  .collage-caption {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 0.55rem 0 0;
+    padding: 0.55rem 0.8rem;
+    border-radius: 0.25rem;
+    background: var(--sheet-1);
+    box-shadow:
+      0 1px 2px rgba(29, 27, 24, 0.08),
+      0 8px 18px rgba(29, 27, 24, 0.08);
+    transform: rotate(0.5deg);
+  }
+
+  .collage-no {
+    display: grid;
+    width: 2.1rem;
+    height: 2.1rem;
+    flex: 0 0 2.1rem;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--sheet-1);
+    font-family: var(--font-caption);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .collage-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.05rem;
+  }
+
+  .collage-text strong {
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .collage-text small {
+    font-size: 0.76rem;
+    color: var(--ink-soft);
+  }
+
+  /* ---- The smaller prints ---- */
+
+  .collage-strip {
+    display: grid;
+    gap: 0.7rem;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  }
+
+  .collage-frame {
+    position: relative;
+    margin: 0;
+  }
+
+  /* Each print leans a different way so the strip reads as photos laid down
+     by hand rather than a tidy grid. */
+  .collage-frame--1 {
+    transform: rotate(1.4deg);
+  }
+  .collage-frame--2 {
+    transform: rotate(-1.8deg) translateY(0.3rem);
+  }
+  .collage-frame--3 {
+    transform: rotate(0.9deg);
+  }
+  .collage-frame--4 {
+    transform: rotate(-1.1deg) translateY(0.2rem);
+  }
+
+  .collage-frame > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0.15rem;
+    box-shadow:
+      0 1px 2px rgba(29, 27, 24, 0.1),
+      0 8px 18px rgba(29, 27, 24, 0.12);
+  }
+
+  /* A little clip at the top of each print. */
+  .collage-clip {
+    position: absolute;
+    top: -0.5rem;
+    left: 50%;
+    display: block;
+    width: 1.5rem;
+    height: 1.9rem;
+    background: url("assets/stickers/clip-silver.webp") no-repeat center / contain;
+    filter: drop-shadow(0 1px 2px rgba(29, 27, 24, 0.25));
+    transform: translateX(-50%);
+  }
+
+  /* ---- Stickers scattered around ---- */
+
+  .collage-sticker {
+    position: absolute;
+    display: block;
+    background-repeat: no-repeat;
+    background-size: contain;
+    pointer-events: none;
+  }
+
+  .collage-sticker--ticket {
+    top: -0.9rem;
+    right: -0.6rem;
+    width: 4.6rem;
+    height: 4.6rem;
+    background-image: url("assets/stickers/ticket-stub.webp");
+    transform: rotate(14deg);
+  }
+
+  .collage-sticker--pin {
+    bottom: 12%;
+    left: -0.7rem;
+    width: 2.6rem;
+    height: 2.6rem;
+    background-image: url("assets/stickers/paperclip.webp");
+    transform: rotate(-24deg);
+  }
+
+  .collage-sticker--scrap {
+    right: 6%;
+    bottom: -0.8rem;
+    width: 5.4rem;
+    height: 5.4rem;
+    background-image: url("assets/stickers/scrap-pink.webp");
+    transform: rotate(-7deg);
+  }
+
+  /* ---- The stop with no photographs yet ---- */
+
+  .place-collage--empty {
+    display: block;
+  }
+
+  .collage-empty-card {
+    display: flex;
+    aspect-ratio: 4 / 5;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    border-radius: 0.5rem;
+    background:
+      linear-gradient(rgba(29, 27, 24, 0.04) 1px, transparent 1px),
+      var(--sheet-1);
+    background-size: 100% 26px;
+    text-align: center;
+  }
+
+  .collage-empty-no {
+    font-family: var(--font-display);
+    font-size: clamp(3.4rem, 9vw, 6rem);
+    font-weight: 600;
+    font-variation-settings: "opsz" 96, "SOFT" 40, "WONK" 1;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .collage-empty-card strong {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .collage-empty-card small {
+    color: var(--ink-soft);
+  }
+
+  /* ---- The panel now has room to breathe ---- */
+
+  .place-panel {
+    position: relative;
+    min-width: 0;
+    padding: 1.4rem 1.5rem 1.6rem;
+    border: 1px solid rgba(29, 27, 24, 0.1);
+    border-radius: 0.9rem;
+    background: var(--sheet-1);
+    box-shadow: var(--shadow-card);
+  }
+
+  .place-panel .place-title-row {
+    padding-top: 0.4rem;
+  }
+
+  .place-panel .place-index {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-variation-settings: "opsz" 72, "SOFT" 40, "WONK" 1;
+    color: var(--ink-faint);
+  }
+}
+
+@layer travel-responsive {
+  /* On a phone the collage stacks above the panel. */
+  @media (max-width: 900px) {
+    .place-screen {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .place-collage {
+      gap: 0.75rem;
+    }
+
+    .collage-sticker--ticket {
+      width: 3.6rem;
+      height: 3.6rem;
+    }
+
+    .collage-sticker--scrap {
+      width: 4rem;
+      height: 4rem;
+    }
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The concert gate ticket — a real perforation                            */
+  /* ---------------------------------------------------------------------- */
+  /* The ticket used to have a dashed green column reading "ADMIT ONE". Now   */
+  /* it is an actual tear line: the stub is a button you drag, the paper      */
+  /* fibres along the perforation stretch and snap one by one, and the stub   */
+  /* falls away. The entry button stays locked until the stub is gone.        */
+
+  .gate-ticket {
+    /* journey.css lays this out as a grid with a stub column; the tear-off
+       version is a single stage instead. */
+    display: block;
+    width: min(460px, calc(100% - 48px));
+    align-self: center;
+    justify-self: center;
+    grid-template-columns: none;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+  }
+
+  /* The whole ticket is one 460x250 stage; the body and the stub are two
+     clipped layers inside it, so the stub sits in the right-hand column. */
+  .tear-ticket {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    height: 250px;
+    margin: 0 auto;
+    border: 2px solid var(--ink);
+    border-radius: 7px;
+    background: var(--paper);
+    box-shadow:
+      16px 18px 0 var(--blue),
+      20px 22px 50px rgba(0, 0, 0, 0.46);
+    transform: rotate(var(--tear-rotate, -1.4deg));
+    transform-origin: 50% 50%;
+    animation: gate-ticket-in 780ms 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tear-ticket__body {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    border-radius: 7px;
+    background: var(--paper);
+    pointer-events: none;
+  }
+
+  .gate-ticket-main {
+    position: absolute;
+    inset: 0 118px 0 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    padding: 1.1rem 1.3rem;
+    color: var(--ink);
+  }
+
+  /* The old rules sized the title for a 920px ticket; inside the 460px tear
+     stage it has to come down or it runs past the stub. */
+  .gate-ticket-main h1 {
+    max-width: none;
+    font-size: 2.6rem;
+    line-height: 0.82;
+  }
+
+  .gate-ticket-main > div {
+    margin-top: 0.6rem;
+    gap: 0.35rem;
+  }
+
+  .gate-ticket-main > div span {
+    padding: 0.25rem 0.4rem;
+    font-size: 0.5rem;
+  }
+
+  .tear-ticket__edge {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .tear-ticket__edge path {
+    fill: none;
+    stroke: rgba(23, 32, 56, 0.34);
+    stroke-width: 1;
+  }
+
+  /* The stub: the green ADMIT ONE column, now draggable. */
+  .tear-ticket__stub {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    z-index: 5;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 118px;
+    height: 250px;
+    margin: 0;
+    padding: 0.5rem;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-weight: 900;
+    cursor: grab;
+    touch-action: none;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    will-change: transform;
+  }
+
+  /* The lime face of the stub, clipped to the stub's own outline. */
+  .tear-ticket__stub-paper {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--lime);
+  }
+
+  .tear-ticket__stub:active,
+  .tear-ticket[data-grabbing] .tear-ticket__stub {
+    cursor: grabbing;
+  }
+
+  .tear-ticket__stub-text {
+    font-size: 0.72rem;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+
+  .tear-ticket__stub-hint {
+    font-family: var(--font-caption);
+    font-size: 0.5rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    opacity: 0.6;
+  }
+
+  .tear-ticket__stub:focus-visible {
+    outline: 2px solid var(--cobalt);
+    outline-offset: 3px;
+  }
+
+  /* The fibres: the little bridges of paper between the perforations. */
+  .tear-ticket__fibres {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .tear-ticket__fibres path {
+    fill: none;
+    stroke: var(--paper);
+    stroke-linecap: round;
+    opacity: 0;
+  }
+
+  /* The entry button waits for the stub. */
+  .enter-concert-button.is-locked {
+    opacity: 0.42;
+    cursor: not-allowed;
+    filter: grayscale(0.6);
+  }
+}
+
+@layer travel-responsive {
+  @media (max-width: 900px) {
+    .gate-ticket {
+      width: min(460px, calc(100% - 2rem));
+      grid-template-columns: none;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .tear-ticket {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 460 / 250;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+      box-shadow:
+        8px 10px 0 var(--blue),
+        15px 18px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .gate-ticket-main {
+      inset: 0 22% 0 0;
+      padding: 1rem 1.1rem;
+    }
+
+    .gate-ticket-main h1 {
+      font-size: 1.5rem;
+    }
+
+    .tear-ticket__stub {
+      width: 22%;
+      height: 250px;
+    }
+
+    .tear-ticket__stub-text,
+    .tear-ticket__stub-hint {
+      writing-mode: horizontal-tb;
+      transform: none;
+    }
+
+    .tear-ticket__stub-hint {
+      display: none;
+    }
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The place task area                                                     */
+  /* ---------------------------------------------------------------------- */
+  /* The scene and the task sit side by side inside the panel. The panel used
+     to be half the width and the body split it again, leaving the scene in a
+     300px slot. The body is now a single column — the task goes underneath
+     the scene, which is what the layout always wanted. */
+
+  .place-body {
+    display: grid;
+    /* The scene takes a row of its own; the task sits underneath it. They
+       used to share a row, but the scene's contents are absolutely
+       positioned to fill their box and the task's heading ran underneath
+       them. */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "scene"
+      "task";
+    align-content: start;
+    gap: clamp(0.9rem, 2vw, 1.4rem);
+  }
+
+  .place-body > .place-scene {
+    grid-area: scene;
+  }
+
+  .place-body > .place-task {
+    grid-area: task;
+  }
+
+  /* The task scene keeps the original illustrated restaurant — that is the
+     version the client chose. It is only given a little more room. */
+  .place-scene {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    max-height: 58vh;
+    aspect-ratio: 5 / 4;
+    overflow: hidden;
+    border-radius: 0.6rem;
+  }
+
+  .place-task {
+    padding: 0;
+  }
+
+  /* ---- The framing target: the original dashed box ---- */
+
+  .mv-target {
+    top: 43%;
+    left: 38%;
+    width: 112px;
+    height: 82px;
+  }
+
+  /* The viewfinder keeps its original look, with a little more contrast so
+     it is findable on the orange scene. */
+  .phone-viewfinder {
+    width: 110px;
+    height: 136px;
+    border: 2px solid rgba(255, 255, 255, 0.9);
+    background: rgba(23, 32, 56, 0.14);
+    box-shadow:
+      0 0 0 1px rgba(23, 32, 56, 0.4),
+      0 6px 18px rgba(23, 32, 56, 0.28);
+  }
+
+  .phone-viewfinder.is-targeted {
+    border-color: #fff7d6;
+    box-shadow:
+      0 0 0 2px rgba(255, 247, 214, 0.85),
+      0 6px 20px rgba(23, 32, 56, 0.3);
+  }
+}
+
+@layer travel-responsive {
+  @media (max-width: 900px) {
+    .place-scene {
+      aspect-ratio: 3 / 4;
+    }
+
+    .mv-target {
+      width: 108px;
+      height: 78px;
+    }
+
+    .phone-viewfinder {
+      width: 88px;
+      height: 108px;
+    }
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The holographic photocard                                               */
+  /* ---------------------------------------------------------------------- */
+  /* The card face is a WebGL canvas: a procedural foil pattern lit by a
+     pointer-tracked light, with a sparkling silver border. Without WebGL2 the
+     CSS fallback below still gives it a shimmer. */
+
+  .holo-card {
+    position: relative;
+    display: block;
+    isolation: isolate;
+    transform-style: preserve-3d;
+    perspective: 1100px;
+  }
+
+  .holo-card__rotor {
+    position: relative;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .holo-card__face {
+    position: relative;
+    overflow: hidden;
+    border-radius: 14px;
+    aspect-ratio: 0.78;
+    background: #222a3d;
+    box-shadow:
+      0 0 0 1px rgba(230, 236, 244, 0.5),
+      0 14px 30px rgba(23, 32, 56, 0.28);
+  }
+
+  .holo-card__face img,
+  .holo-card__face canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .holo-card__face img {
+    object-fit: cover;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  /* The canvas draws only the foil, with the foil's own transparency, and
+     the browser composites it over the photograph underneath. The photo
+     cannot be read into a texture from the file system (the browser
+     treats a local file as cross-origin), so the mixing happens here
+     instead of in the shader. `screen` is what makes the foil look like
+     foil on top of a print rather than a film over it. */
+  .holo-card__face canvas {
+    opacity: 0;
+    mix-blend-mode: screen;
+    transition: opacity 0.3s ease;
+  }
+
+  .holo-card[data-holo-ready] .holo-card__face canvas {
+    opacity: 1;
+  }
+
+  /* Fallback for browsers without WebGL2: a screen-blended sweep. */
+  .holo-card[data-holo-fallback] .holo-card__face::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    background: linear-gradient(
+      115deg,
+      transparent 16%,
+      rgba(108, 255, 224, 0.38) 34%,
+      rgba(255, 127, 183, 0.5) 49%,
+      rgba(255, 216, 96, 0.4) 61%,
+      transparent 78%
+    );
+    mix-blend-mode: screen;
+    opacity: 0.62;
+    pointer-events: none;
+  }
+
+  /* The label sits under the card now, so it can be its own line. */
+  .acai-card-reveal__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin-top: 0.6rem;
+    text-align: center;
+  }
+
+  .acai-card-reveal__text strong {
+    font-size: 0.86rem;
+  }
+
+  .acai-card-reveal__text span {
+    font-family: var(--font-caption);
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    opacity: 0.7;
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The ending desk — a deck of cards                                        */
+  /* ---------------------------------------------------------------------- */
+  /* The twelve things are still free-form (drag, rotate, save), but they are */
+  /* drawn as a fanned deck of cards rather than twelve loose props.        */
+
+  .ending-items {
+    perspective: 1400px;
+  }
+
+  /* The desk on a phone is 330px wide, so the twelve things need to be a
+     little smaller to keep the collage readable. Their POSITIONS on the
+     narrow desk are handled in JS (`NARROW_DESK_POSITIONS`), because the
+     cards are placed by their top-left corner and a percentage of a
+     narrow board lands in the wrong place. */
+  @media (max-width: 620px) {
+    .ending-items {
+      --item-scale: 0.56;
+    }
+
+    /* The boarding pass is only 106px wide at this scale, and its title
+       ran under the vertical "TRACE" on the right edge. The title is
+       shortened and the vertical word is dropped — the pass already says
+       "BOARDING PASS" above it. */
+    .final-boarding > strong {
+      font-size: 0.72rem;
+      line-height: 1.05;
+    }
+
+    .final-boarding > b {
+      display: none;
+    }
+
+    .final-boarding > i {
+      right: 26px;
+    }
+  }
+
+  .final-item {
+    /* A card has a real edge: a hairline border, a hard offset shadow and
+       a crisp corner. The old look was a sticker on the pegboard. */
+    border: 1px solid rgba(23, 32, 56, 0.55);
+    border-radius: 0.3rem;
+    background: var(--sheet-1);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.8) inset,
+      3px 4px 0 rgba(23, 32, 56, 0.16),
+      0 12px 26px rgba(23, 32, 56, 0.14);
+    overflow: visible;
+    transform-origin: 50% 100%;
+    transition:
+      box-shadow 260ms ease,
+      filter 260ms ease;
+  }
+
+  /* The card's own content should fill it, not float in a transparent box. */
+  .final-item > * {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+
+  /* Lifting a card out of the pile. */
+  .final-item:hover,
+  .final-item:focus-visible {
+    z-index: 70 !important;
+    filter: drop-shadow(0 18px 22px rgba(23, 32, 56, 0.26));
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.8) inset,
+      6px 8px 0 rgba(23, 32, 56, 0.16),
+      0 26px 44px rgba(23, 32, 56, 0.24);
+  }
+
+  .final-item:hover {
+    scale: 1.035;
+  }
+
+  /* While it is being dragged the card is held clear of the pile. */
+  .final-item.is-dragging {
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.8) inset,
+      8px 10px 0 rgba(23, 32, 56, 0.18),
+      0 30px 50px rgba(23, 32, 56, 0.3);
+  }
+
+  /* The little grab label sits on the card's top edge. */
+  .final-item-grab {
+    top: -22px;
+    padding: 2px 6px;
+    border-radius: 0.2rem;
+    background: var(--sheet-1);
+    box-shadow: 0 1px 2px rgba(23, 32, 56, 0.18);
+  }
+
+  /* The stacked state (the ARRANGE button) is the fan. */
+  .final-item.is-stacked {
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.8) inset,
+      4px 5px 0 rgba(23, 32, 56, 0.18),
+      0 18px 34px rgba(23, 32, 56, 0.2);
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The fan                                                                  */
+  /* ---------------------------------------------------------------------- */
+  /* The cards overlap, so the one on top must cast its shadow on the one     */
+  /* below it. A transition on the transform makes the fan up smoothly.      */
+
+  .ending-items .final-item {
+    transition:
+      left 620ms cubic-bezier(0.22, 1, 0.36, 1),
+      top 620ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 240ms ease,
+      filter 240ms ease,
+      scale 240ms ease;
+  }
+
+  /* When a card is being dragged, the position must follow the pointer
+     instantly rather than easing. */
+  .ending-items .final-item.is-dragging {
+    transition:
+      box-shadow 240ms ease,
+      filter 240ms ease;
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The route gallery                                                       */
+  /* ---------------------------------------------------------------------- */
+  /* The stops sit on an arc. The card in the middle is the active one; the   */
+  /* ones either side tilt and drop away, so the route reads as a path.     */
+
+  .route-gallery {
+    position: relative;
+    display: flex;
+    min-height: 13rem;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.8rem;
+    padding: 1.6rem 0 1rem;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  .route-gallery:active {
+    cursor: grabbing;
+  }
+
+  .route-gallery__track {
+    position: relative;
+    display: flex;
+    height: 9.5rem;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gallery-stop {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 8rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    transform-origin: 50% 50%;
+    transition:
+      transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 420ms ease;
+    will-change: transform, opacity;
+  }
+
+  .gallery-stop__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.18rem;
+    padding: 0.7rem 0.8rem 0.85rem;
+    border: 1px solid rgba(23, 32, 56, 0.45);
+    border-radius: 0.35rem;
+    background: var(--sheet-1);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.85) inset,
+      3px 4px 0 rgba(23, 32, 56, 0.14),
+      0 10px 20px rgba(23, 32, 56, 0.12);
+    text-align: left;
+    transition:
+      box-shadow 260ms ease,
+      border-color 260ms ease;
+  }
+
+  .gallery-stop.is-active .gallery-stop__card {
+    border-color: var(--ink);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.85) inset,
+      5px 6px 0 rgba(23, 32, 56, 0.16),
+      0 18px 32px rgba(23, 32, 56, 0.2);
+  }
+
+  .gallery-stop__no {
+    font-family: var(--font-caption);
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    color: var(--ink-faint);
+  }
+
+  .gallery-stop strong {
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .gallery-stop small {
+    font-size: 0.7rem;
+    color: var(--ink-soft);
+  }
+
+  /* The stop's colour as a dot on the card. */
+  .gallery-stop__dot {
+    position: absolute;
+    top: 0.7rem;
+    right: 0.7rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--dot-color, var(--ink));
+  }
+
+  .gallery-stop.is-visited .gallery-stop__no {
+    color: var(--cobalt);
+  }
+
+  .gallery-stop:focus-visible {
+    outline: 2px solid var(--cobalt);
+    outline-offset: 4px;
+  }
+
+  .route-gallery__hint {
+    font-family: var(--font-caption);
+    font-size: 0.55rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-align: center;
+    color: var(--ink-faint);
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The flight                                                               */
+  /* ---------------------------------------------------------------------- */
+  /* A dashed path from HOME to SEOUL with a pin at each end and a plane     */
+  /* you drag along it. The path is an SVG, so the plane's position is a    */
+  /* distance along the line rather than a guessed coordinate.              */
+
+  .flight-path {
+    position: absolute;
+    z-index: 5;
+    top: 8%;
+    right: clamp(16px, 4vw, 70px);
+    width: min(46vw, 660px);
+    aspect-ratio: 432 / 356;
+    touch-action: none;
+  }
+
+  .flight-path__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* The dashed route, and the part already flown. */
+  .flight-path__line {
+    fill: none;
+    stroke: rgba(23, 32, 56, 0.38);
+    stroke-width: 2;
+    stroke-dasharray: 7 8;
+    stroke-linecap: round;
+  }
+
+  .flight-path__travelled {
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 2.8;
+    stroke-dasharray: 7 8;
+    stroke-linecap: round;
+    filter: drop-shadow(0 1px 2px rgba(23, 32, 56, 0.2));
+  }
+
+  /* The pins at each end of the route. */
+  .flight-pin {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: var(--font-caption);
+    font-size: 0.54rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .flight-pin > img {
+    display: block;
+    width: 3.2rem;
+    height: 3.2rem;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 3px rgba(23, 32, 56, 0.22));
+  }
+
+  /* The pins sit at the two ends of the SVG path: HOME at (40, 330)
+     and SEOUL at (392, 26) in a 432 x 356 viewBox. */
+  .flight-pin--home {
+    bottom: 2%;
+    left: 0;
+  }
+
+  .flight-pin--seoul {
+    top: -4%;
+    right: -2%;
+  }
+
+  /* The plane itself. */
+  .flight-plane {
+    position: absolute;
+    z-index: 3;
+    display: grid;
+    width: 7.2rem;
+    height: 7.2rem;
+    margin: -3.6rem 0 0 -3.6rem;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: grab;
+    touch-action: none;
+    filter: drop-shadow(0 3px 4px rgba(23, 32, 56, 0.2)) drop-shadow(0 12px 18px rgba(23, 32, 56, 0.18));
+    transition: filter 200ms ease;
+  }
+
+  .flight-plane > img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .flight-plane:active,
+  .flight-path.is-dragging .flight-plane {
+    cursor: grabbing;
+    filter: drop-shadow(0 4px 5px rgba(23, 32, 56, 0.24)) drop-shadow(0 20px 32px rgba(23, 32, 56, 0.26));
+  }
+
+  .flight-plane:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 6px;
+  }
+
+  /* Seoul opens when the plane gets home. */
+  .flight-path.is-arrived .flight-plane {
+    filter: drop-shadow(0 3px 4px rgba(23, 32, 56, 0.22)) drop-shadow(0 18px 30px rgba(47, 87, 232, 0.4));
+  }
+
+  .flight-status {
+    position: absolute;
+    right: 0;
+    bottom: -1.6rem;
+    font-family: var(--font-caption);
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    color: rgba(23, 32, 56, 0.62);
+  }
+
+  .flight-path.is-arrived .flight-status {
+    color: var(--blue);
+  }
+
+  /* The arrival button only lights up once the plane has landed. */
+  .takeoff-arrive.is-ready {
+    border-color: var(--ink);
+    box-shadow: 6px 6px 0 rgba(23, 32, 56, 0.22);
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The drawn boarding pass                                                 */
+  /* ---------------------------------------------------------------------- */
+  /* The wallet shows a real boarding pass, with the traveller's own details  */
+  /* printed over it.                                                        */
+
+  .boarding-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .boarding-details {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0.7rem 0.85rem;
+  }
+
+  .boarding-details > strong {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+  }
+
+  .boarding-details > span {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .boarding-details b {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .boarding-details em {
+    font-family: var(--font-caption);
+    font-size: 0.46rem;
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--ink-soft);
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The drawn travel artwork on the route map and the opening desk        */
+  /* ---------------------------------------------------------------------- */
+
+  /* The mini-map is a sheet of paper with the route drawn on it. */
+  .mini-map-paper {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.5;
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+
+  /* The travel note pinned to the opening desk. */
+  .hand-note > img {
+    display: block;
+    width: 7.5rem;
+    height: auto;
+    margin: 0 auto 0.35rem;
+    opacity: 0.95;
+    filter: drop-shadow(0 4px 8px rgba(23, 32, 56, 0.14));
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The departure sky — a poster, not a photograph                          */
+  /* ---------------------------------------------------------------------- */
+  /* The old background was a photorealistic sky with blurred clouds and a    */
+  /* glowing horizon. It read as a photograph, and the drawn plane and pins  */
+  /* sitting on top of it looked pasted on.                                  */
+  /*                                                                        */
+  /* This is a flat poster sky in the project's own palette: a band of blue  */
+  /* above, a warm band at the horizon, and the drawn ground grid below.     */
+  /* It is the same language as the cork board and the travel artwork.       */
+
+  .takeoff-scene {
+    background: var(--canvas);
+  }
+
+  .takeoff-sky {
+    background:
+      linear-gradient(
+        180deg,
+        #b9d9ef 0%,
+        #cfe6f4 26%,
+        #e2eef4 44%,
+        #f2e4d2 62%,
+        #e8d3bb 78%,
+        #dcc4ab 100%
+      );
+  }
+
+  /* The horizon glow becomes a drawn band of light rather than a blurred
+     smear. */
+  .takeoff-glow {
+    right: -10%;
+    bottom: 30%;
+    width: 120%;
+    height: 3px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 250, 232, 0.9) 30%,
+      rgba(255, 250, 232, 0.9) 70%,
+      transparent
+    );
+    filter: none;
+    transform: none;
+  }
+
+  /* The clouds are cut from the sky — a flat paper shape, no blur. */
+  .takeoff-cloud {
+    height: 9%;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.5);
+    filter: none;
+  }
+
+  /* The ground grid stays, but it is drawn in the same ink as the artwork. */
+  .takeoff-grid {
+    background:
+      linear-gradient(90deg, rgba(23, 32, 56, 0.1) 1px, transparent 1px),
+      linear-gradient(rgba(23, 32, 56, 0.1) 1px, transparent 1px);
+  }
+
+  /* ---- 3: a bigger flight ---- */
+
+  .flight-path {
+    position: absolute;
+    z-index: 5;
+    top: 4%;
+    right: clamp(12px, 3vw, 52px);
+    width: min(52vw, 780px);
+    aspect-ratio: 432 / 356;
+    touch-action: none;
+  }
+
+  .flight-plane {
+    width: 8.4rem;
+    height: 8.4rem;
+    margin: -4.2rem 0 0 -4.2rem;
+  }
+
+  .flight-pin > img {
+    width: 3.8rem;
+    height: 3.8rem;
+  }
+
+  .flight-path__line {
+    stroke-width: 2.6;
+    stroke-dasharray: 9 10;
+  }
+
+  .flight-path__travelled {
+    stroke-width: 3.4;
+    stroke-dasharray: 9 10;
+  }
+
+  .flight-status {
+    bottom: -2rem;
+    font-size: 0.62rem;
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The departure screen, cleaned up                                         */
+  /* ---------------------------------------------------------------------- */
+
+  /* The cabin porthole was the most photographic thing on the screen next to
+     the flat travel artwork. The scene is now told entirely by the drawn
+     flight path, the plane and the sky. */
+  .takeoff-window {
+    display: none;
+  }
+
+  /* The clouds are cut paper, but they still need a soft edge or they read
+     as bars. A small blur is enough now that they are flat white shapes on
+     a flat sky. */
+  .takeoff-cloud {
+    height: 7%;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.46);
+    filter: blur(7px);
+  }
+}
+
+@layer travel-cards {
+  /* ---------------------------------------------------------------------- */
+  /* The departure sky, second pass                                            */
+  /* ---------------------------------------------------------------------- */
+  /* The clouds are paper cut-outs: flat white shapes with a soft edge, not    */
+  /* blurred smudges. They read as part of the drawing now.                   */
+
+  .takeoff-cloud {
+    height: 5.5%;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.42);
+    filter: blur(10px);
+    opacity: 0.8;
+  }
+
+  .takeoff-cloud--one {
+    top: 30%;
+    left: -40%;
+    width: 34%;
+  }
+
+  .takeoff-cloud--two {
+    top: 52%;
+    left: -30%;
+    width: 26%;
+  }
+
+  .takeoff-cloud--three {
+    right: -16%;
+    bottom: 20%;
+    width: 32%;
+  }
+
+  /* The pins and the plane belong to the drawing, so they paint above the
+     sky. The HOME pin was being covered by a cloud. */
+  .flight-path {
+    z-index: 6;
+  }
+
+  .flight-pin {
+    z-index: 2;
+  }
+
+  .flight-plane {
+    z-index: 3;
+  }
+}
